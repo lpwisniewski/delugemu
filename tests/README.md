@@ -198,6 +198,56 @@ DELUGE_FIRMWARE=path [DELUGE_SD=path] ./tests/pad-flash.sh
 
 It **skips cleanly** (exit 0) when no firmware image is present.
 
+## `arp_freeze/`
+
+Integration tests for the arp freeze of the community firmware (`FREEZE` on the
+arpeggiator's `PATTERN` menu, which replaces a clip's notes with what its
+arpeggiator plays). Each test makes a song from the one in
+`arp_freeze/fixture`, loads it in a fresh emulator, freezes it through the
+menu, saves it and checks the saved notes and clip layout:
+
+- sync rates (8ths, triplets, dotted, unsynced), reversed and ping-pong clips
+  (also with notes held across the turn), rows with their own length or
+  direction;
+- gate (95 % leaves a gap, 100 % is legato), glide, and the locked randomizer
+  of an unsynced arp starting again on each pass of a ping-pong clip;
+- fill notes kept as they are (left out of the arp, also on frozen rows), and
+  refused when they'd have to be written out or are in the way of a frozen
+  note;
+- chords whose notes start together going to the arp from the bottom row up,
+  as when playing ("as played" note mode), the same on a second freeze;
+- kits: the kit arp's notes on the right rows (with rows of their own length or
+  direction), rows not in the kit arp and the rows' own arps left alone, an
+  empty row with its own length and direction left as it is;
+- refusals, with the song left as it was and the menu still open: automation
+  in a ping-pong clip, automated note probability, a muted row in the way, a
+  kit arp reaching a row not in the kit arp or muted, a kit with no row in the
+  kit arp (nothing to freeze); automation is kept when the clip's layout
+  doesn't change;
+- a note outside the song's scale (an octave kept at G9) frozen as an
+  accidental, the scale unchanged; chord notes above 127 left out, on a synth
+  and on a MIDI clip;
+- undo (synth and kit, and with new rows made below others, which moves rows
+  in memory), redo after undo, the clip's instances in the arrangement keeping
+  their lengths through freeze, undo and redo, a clip armed to stop while
+  playing staying armed through freeze, undo and redo, and an undo while
+  playing just where a ping-pong clip turns keeping it in its pass (a 3-tick
+  clip at 2.5 s per tick, its place read from the play cursor);
+- the working animation shown during a long freeze (1000 bars) and a long
+  refused one (more than 16384 notes), and removed once it's done.
+
+Popups are read on the 7-segment display the firmware can draw on the OLED
+(the tests set the Emulated Display community feature to Toggle on their card).
+
+The feature isn't in a firmware release yet, so the tests skip unless
+`ARP_FREEZE_FIRMWARE` points at a build that has it (a separate variable from
+`DELUGE_FIRMWARE`, which CI sets to a release). The card is a folder, so they
+need mtools and dosfstools, like `scripts/mksd.sh`.
+
+```sh
+ARP_FREEZE_FIRMWARE=path/to/deluge.bin python3 tests/arp_freeze/test_arp_freeze.py -v
+```
+
 ## Adding tests
 
 Keep tests runnable standalone and CI-friendly: exit non-zero on failure, avoid
